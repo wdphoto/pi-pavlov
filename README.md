@@ -86,10 +86,6 @@ npm run check
 pi -e ./pavlov/index.ts
 ```
 
-## Note on Sounds
-
-Pavlov should not bundle copyrighted music or recognizable copyrighted riffs. Users may configure their own local audio or MIDI files.
-
 ## License
 
 MIT
