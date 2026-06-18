@@ -6,6 +6,7 @@ Next steps only. Move completed items to `CHANGELOG.md`.
 
 - [ ] Add notification fallback.
 - [ ] Add sound backend detection for Linux and Windows/WSL.
+- [ ] Add a persistent custom-effect setup command that asks for a local audio file and saves `soundPath` to user settings.
 
 ## Later
 
@@ -15,4 +16,4 @@ Next steps only. Move completed items to `CHANGELOG.md`.
 - [ ] Add inactivity/away heuristic if Pi exposes a safe signal.
 - [ ] Add user-configurable task listeners for long-running commands/tools such as tests, builds, installs, and typechecks.
 - [ ] Add optional escalation reminders, e.g. a second reminder if the user remains away.
-- [ ] Support user-supplied MIDI where the local backend can play it.
+- [ ] Revisit richer custom effects after the core chime flow is reliable.

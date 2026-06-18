@@ -3,10 +3,11 @@ import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { PavlovConfig, TriggerMode } from "./decision.js";
-import { DEFAULT_SOUND_PATH } from "./playback.js";
+import { DEFAULT_SOUND_CUE, isSoundCue, SOUND_CUE_NAMES, type SoundCue } from "./playback.js";
 
 export type RuntimeConfig = PavlovConfig & {
-	soundPath: string;
+	cue: SoundCue;
+	soundPath?: string;
 };
 
 export type LoadedConfig = {
@@ -20,7 +21,7 @@ export const DEFAULT_CONFIG: RuntimeConfig = {
 	mode: "long-and-inactive",
 	thresholdMs: 60_000,
 	inactiveDelayMs: 30_000,
-	soundPath: DEFAULT_SOUND_PATH,
+	cue: DEFAULT_SOUND_CUE,
 };
 
 const TRIGGER_MODES = new Set<TriggerMode>([
@@ -85,7 +86,18 @@ function applyConfigPatch(
 	const next = { ...base };
 
 	for (const key of Object.keys(patch)) {
-		if (!["enabled", "mode", "thresholdMs", "threshold", "inactiveDelayMs", "inactiveDelay", "soundPath"].includes(key)) {
+		if (
+			![
+				"enabled",
+				"mode",
+				"thresholdMs",
+				"threshold",
+				"inactiveDelayMs",
+				"inactiveDelay",
+				"cue",
+				"soundPath",
+			].includes(key)
+		) {
 			warnings.push(`${source}: unknown config key ignored: ${key}`);
 		}
 	}
@@ -103,7 +115,11 @@ function applyConfigPatch(
 	}
 
 	if (patch.thresholdMs !== undefined || patch.threshold !== undefined) {
-		const threshold = parseDuration(patch.thresholdMs ?? patch.threshold, `${source}: thresholdMs`, warnings);
+		const threshold = parseDuration(
+			patch.thresholdMs ?? patch.threshold,
+			`${source}: thresholdMs`,
+			warnings,
+		);
 		if (threshold !== undefined) next.thresholdMs = threshold;
 	}
 
@@ -114,6 +130,17 @@ function applyConfigPatch(
 			warnings,
 		);
 		if (inactiveDelay !== undefined) next.inactiveDelayMs = inactiveDelay;
+	}
+
+	if (typeof patch.cue === "string") {
+		const cue = patch.cue.trim();
+		if (isSoundCue(cue)) {
+			next.cue = cue;
+		} else {
+			warnings.push(`${source}: cue must be one of ${SOUND_CUE_NAMES.join(", ")}`);
+		}
+	} else if (patch.cue !== undefined) {
+		warnings.push(`${source}: cue must be one of ${SOUND_CUE_NAMES.join(", ")}`);
 	}
 
 	if (typeof patch.soundPath === "string" && patch.soundPath.trim() !== "") {
@@ -163,7 +190,7 @@ export async function loadConfig(cwd: string, projectTrusted: boolean): Promise<
 		}
 	}
 
-	if (!existsSync(config.soundPath)) {
+	if (config.soundPath && !existsSync(config.soundPath)) {
 		warnings.push(`soundPath does not exist: ${config.soundPath}`);
 	}
 

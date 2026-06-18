@@ -26,3 +26,6 @@ Completed project work. TODO items move here when finished.
 - Added Ghostty-focused terminal focus tracking using mode 1004 focus events.
 - Switched the default trigger mode to `long-and-inactive` with a 30s inactive delay.
 - Updated `/pavlov status` to report terminal focus state and focus-event availability.
+- Switched the MVP sound model from custom MIDI ideas to built-in cue names, defaulting to a buoy-ish cue.
+- Added `/pavlov cues`, `/pavlov cue <name>`, and `/pavlov test [cue]` for quick cue previews and session-level selection.
+- Kept custom audio as simple `soundPath` config for now and moved richer custom effects to the roadmap.

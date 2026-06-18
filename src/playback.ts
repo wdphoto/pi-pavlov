@@ -15,7 +15,34 @@ export type PlaybackOptions = {
 	wait?: boolean;
 };
 
-export const DEFAULT_SOUND_PATH = "/System/Library/Sounds/Ping.aiff";
+const MAC_SYSTEM_SOUND_DIR = "/System/Library/Sounds";
+const SOUND_CUE_DEFINITIONS = {
+	buoy: { file: "Submarine.aiff", label: "buoy alert" },
+	ping: { file: "Ping.aiff", label: "ping" },
+	glass: { file: "Glass.aiff", label: "glass" },
+	hero: { file: "Hero.aiff", label: "hero" },
+	pop: { file: "Pop.aiff", label: "pop" },
+} as const;
+
+export type SoundCue = keyof typeof SOUND_CUE_DEFINITIONS;
+
+export const DEFAULT_SOUND_CUE: SoundCue = "buoy";
+export const SOUND_CUES = SOUND_CUE_DEFINITIONS;
+export const SOUND_CUE_NAMES = Object.keys(SOUND_CUES) as SoundCue[];
+
+export function isSoundCue(value: string): value is SoundCue {
+	return Object.hasOwn(SOUND_CUES, value);
+}
+
+export function getCuePath(cue: SoundCue): string {
+	return `${MAC_SYSTEM_SOUND_DIR}/${SOUND_CUES[cue].file}`;
+}
+
+export function describeSoundSelection(cue: SoundCue, soundPath?: string): string {
+	if (soundPath) return `custom file ${soundPath}`;
+	return `${SOUND_CUES[cue].label} (${getCuePath(cue)})`;
+}
+
 const MAC_AFPLAY = "/usr/bin/afplay";
 const MAC_OSASCRIPT = "/usr/bin/osascript";
 
@@ -91,12 +118,15 @@ function ringTerminalBell(ctx: PlaybackContext): PlaybackResult {
 
 export async function playSelectedSound(
 	ctx: PlaybackContext,
-	soundPath = DEFAULT_SOUND_PATH,
+	cue: SoundCue = DEFAULT_SOUND_CUE,
+	soundPath?: string,
 	options: PlaybackOptions = {},
 ): Promise<PlaybackResult> {
+	const selectedPath = soundPath ?? getCuePath(cue);
+
 	if (process.platform === "darwin") {
-		if (existsSync(MAC_AFPLAY) && existsSync(soundPath)) {
-			return spawnSound(MAC_AFPLAY, [soundPath], `afplay ${soundPath}`, options);
+		if (existsSync(MAC_AFPLAY) && existsSync(selectedPath)) {
+			return spawnSound(MAC_AFPLAY, [selectedPath], `afplay ${selectedPath}`, options);
 		}
 
 		if (existsSync(MAC_OSASCRIPT)) {

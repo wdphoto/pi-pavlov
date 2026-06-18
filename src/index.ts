@@ -2,7 +2,13 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { DEFAULT_CONFIG, loadConfig, type RuntimeConfig } from "./config.js";
 import { decideNotification } from "./decision.js";
 import { TerminalFocusTracker } from "./focus.js";
-import { playSelectedSound } from "./playback.js";
+import {
+	describeSoundSelection,
+	isSoundCue,
+	playSelectedSound,
+	SOUND_CUE_NAMES,
+	type SoundCue,
+} from "./playback.js";
 
 type LastResult = {
 	at: number;
@@ -40,7 +46,8 @@ function buildStatus(args: {
 		`mode: ${config.mode}`,
 		`threshold: ${formatDuration(config.thresholdMs)}`,
 		`inactive delay: ${formatDuration(config.inactiveDelayMs)}`,
-		`sound: ${config.soundPath}`,
+		`cue: ${config.cue}`,
+		`sound: ${describeSoundSelection(config.cue, config.soundPath)}`,
 		...focus.getStatus(),
 		`config: ${configSources.length > 0 ? configSources.join(", ") : "defaults"}`,
 		`warnings: ${configWarnings.length > 0 ? configWarnings.join("; ") : "none"}`,
@@ -48,10 +55,14 @@ function buildStatus(args: {
 	].join("\n");
 }
 
-function parsePavlovAction(args: string): string {
+function parsePavlovTokens(args: string): string[] {
 	const tokens = args.trim().toLowerCase().split(/\s+/).filter(Boolean);
 	if (tokens[0] === "pavlov" || tokens[0] === "/pavlov") tokens.shift();
-	return tokens[0] ?? "status";
+	return tokens;
+}
+
+function formatCueList(): string {
+	return SOUND_CUE_NAMES.join(", ");
 }
 
 export default function pavlov(pi: ExtensionAPI) {
@@ -117,7 +128,7 @@ export default function pavlov(pi: ExtensionAPI) {
 			return;
 		}
 
-		const playback = await playSelectedSound(ctx, config.soundPath);
+		const playback = await playSelectedSound(ctx, config.cue, config.soundPath);
 		setLastResult(
 			`${playback.played ? "chimed" : "would chime"}: ${decision.reason} after ${formatDuration(decision.elapsedMs)} via ${playback.backend}`,
 		);
@@ -131,12 +142,31 @@ export default function pavlov(pi: ExtensionAPI) {
 	});
 
 	pi.registerCommand("pavlov", {
-		description: "Pavlov commands: status, test, reload, on, off",
+		description: "Pavlov commands: status, test, cues, cue, reload, on, off",
 		handler: async (args, ctx) => {
-			const action = parsePavlovAction(args);
+			const tokens = parsePavlovTokens(args);
+			const action = tokens[0] ?? "status";
 
 			if (action === "test") {
-				const playback = await playSelectedSound(ctx, config.soundPath, { wait: true });
+				let testCue: SoundCue = config.cue;
+				let testSoundPath = config.soundPath;
+				if (tokens[1] !== undefined) {
+					if (!isSoundCue(tokens[1])) {
+						if (canUseUi(ctx)) {
+							ctx.ui.notify(
+								`Unknown Pavlov cue. Choose one of: ${formatCueList()}`,
+								"warning",
+							);
+						}
+						return;
+					}
+					testCue = tokens[1];
+					testSoundPath = undefined;
+				}
+
+				const playback = await playSelectedSound(ctx, testCue, testSoundPath, {
+					wait: true,
+				});
 				setLastResult(
 					playback.played
 						? `manual test cue played via ${playback.backend}`
@@ -165,6 +195,35 @@ export default function pavlov(pi: ExtensionAPI) {
 				return;
 			}
 
+			if (action === "cues") {
+				if (canUseUi(ctx)) {
+					ctx.ui.notify(
+						`Available Pavlov cues: ${formatCueList()}\nUse /pavlov cue <name> for this session or set \"cue\" in config to persist.`,
+						"info",
+					);
+				}
+				return;
+			}
+
+			if (action === "cue") {
+				const cue = tokens[1];
+				if (!cue || !isSoundCue(cue)) {
+					if (canUseUi(ctx)) {
+						ctx.ui.notify(`Usage: /pavlov cue <${formatCueList()}>`, "warning");
+					}
+					return;
+				}
+
+				config.cue = cue;
+				config.soundPath = undefined;
+				setLastResult(`cue set to ${cue} for this session`);
+				updateStatus(ctx);
+				if (canUseUi(ctx)) {
+					ctx.ui.notify(`Pavlov cue set to ${cue} for this session`, "info");
+				}
+				return;
+			}
+
 			if (action === "reload") {
 				await reloadConfig(ctx);
 				setLastResult("config reloaded");
@@ -189,7 +248,10 @@ export default function pavlov(pi: ExtensionAPI) {
 			}
 
 			if (canUseUi(ctx)) {
-				ctx.ui.notify("Usage: /pavlov status | test | reload | on | off", "warning");
+				ctx.ui.notify(
+					"Usage: /pavlov status | test [cue] | cues | cue <name> | reload | on | off",
+					"warning",
+				);
 			}
 		},
 	});

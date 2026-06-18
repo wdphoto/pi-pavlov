@@ -16,12 +16,14 @@ Minimal extension implemented. Current default mode is `long-and-inactive` using
 - Default mode: `long-and-inactive`.
 - Default threshold: `60s`.
 - Default inactive delay: `30s`.
-- macOS default sound via `afplay` using `/System/Library/Sounds/Ping.aiff`, with terminal bell as a last fallback.
+- Built-in cue choices on macOS via `afplay` using system sounds, with a buoy-ish default and terminal bell as a last fallback.
 - Config loading and validation.
 - Footer status.
 - Session command:
-  - `/pavlov test` — play the selected cue immediately.
-  - `/pavlov status` — show mode, threshold, focus state, sound path, config sources, warnings, and last result.
+  - `/pavlov test [cue]` — play the selected cue immediately, or preview a named cue.
+  - `/pavlov status` — show mode, threshold, focus state, cue/sound, config sources, warnings, and last result.
+  - `/pavlov cues` — list built-in cue choices.
+  - `/pavlov cue <name>` — set a built-in cue for this session.
   - `/pavlov reload` — reload config files.
   - `/pavlov on` — enable for this session.
   - `/pavlov off` — disable for this session.
@@ -29,7 +31,7 @@ Minimal extension implemented. Current default mode is `long-and-inactive` using
 ## Planned Features
 
 - Optional notification fallback.
-- User-configurable local sound files.
+- Persistent custom-effect setup command that can ask for a local audio file and save it to user settings.
 - User-configurable task listeners for tests, builds, installs, and typechecks.
 
 ## Config
@@ -55,7 +57,7 @@ Example:
   "mode": "long-and-inactive",
   "threshold": "60s",
   "inactiveDelay": "30s",
-  "soundPath": "/System/Library/Sounds/Ping.aiff"
+  "cue": "buoy"
 }
 ```
 
@@ -64,6 +66,14 @@ Supported modes:
 ```text
 off, long-only, inactive-only, long-or-inactive, long-and-inactive
 ```
+
+Built-in cue choices:
+
+```text
+buoy, ping, glass, hero, pop
+```
+
+For a custom local audio file, set `soundPath` to an absolute path, or to a project-relative path in trusted project config. Custom MIDI/effects workflows are intentionally not part of the MVP yet.
 
 ## Focus Tracking
 
