@@ -17,7 +17,7 @@ export type LoadedConfig = {
 
 export const DEFAULT_CONFIG: RuntimeConfig = {
 	enabled: true,
-	mode: "long-only",
+	mode: "long-and-inactive",
 	thresholdMs: 60_000,
 	inactiveDelayMs: 30_000,
 	soundPath: DEFAULT_SOUND_PATH,

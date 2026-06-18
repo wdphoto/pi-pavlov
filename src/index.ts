@@ -1,6 +1,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { DEFAULT_CONFIG, loadConfig, type RuntimeConfig } from "./config.js";
 import { decideNotification } from "./decision.js";
+import { TerminalFocusTracker } from "./focus.js";
 import { playSelectedSound } from "./playback.js";
 
 type LastResult = {
@@ -21,23 +22,26 @@ function canUseUi(ctx: ExtensionContext): boolean {
 	return ctx.hasUI;
 }
 
-function statusLine(config: RuntimeConfig): string {
-	return config.enabled ? `pavlov: ${config.mode}` : "pavlov: off";
+function statusLine(config: RuntimeConfig, focus: TerminalFocusTracker): string {
+	if (!config.enabled) return "pavlov: off";
+	return `pavlov: ${config.mode} ${focus.getState()}`;
 }
 
 function buildStatus(args: {
 	config: RuntimeConfig;
 	configSources: string[];
 	configWarnings: string[];
+	focus: TerminalFocusTracker;
 	lastResult?: LastResult;
 }): string {
-	const { config, configSources, configWarnings, lastResult } = args;
+	const { config, configSources, configWarnings, focus, lastResult } = args;
 	return [
 		`Pavlov is ${config.enabled ? "on" : "off"}`,
 		`mode: ${config.mode}`,
 		`threshold: ${formatDuration(config.thresholdMs)}`,
-		`inactive delay: ${formatDuration(config.inactiveDelayMs)} (signal not wired yet)`,
+		`inactive delay: ${formatDuration(config.inactiveDelayMs)}`,
 		`sound: ${config.soundPath}`,
+		...focus.getStatus(),
 		`config: ${configSources.length > 0 ? configSources.join(", ") : "defaults"}`,
 		`warnings: ${configWarnings.length > 0 ? configWarnings.join("; ") : "none"}`,
 		`last result: ${lastResult?.message ?? "none"}`,
@@ -54,6 +58,7 @@ export default function pavlov(pi: ExtensionAPI) {
 	let config: RuntimeConfig = { ...DEFAULT_CONFIG };
 	let configSources: string[] = [];
 	let configWarnings: string[] = [];
+	const focus = new TerminalFocusTracker();
 	let agentStartedAt: number | undefined;
 	let lastResult: LastResult | undefined;
 
@@ -62,7 +67,7 @@ export default function pavlov(pi: ExtensionAPI) {
 	}
 
 	function updateStatus(ctx: ExtensionContext): void {
-		if (canUseUi(ctx)) ctx.ui.setStatus("pavlov", statusLine(config));
+		if (canUseUi(ctx)) ctx.ui.setStatus("pavlov", statusLine(config, focus));
 	}
 
 	async function reloadConfig(ctx: ExtensionContext): Promise<void> {
@@ -78,6 +83,7 @@ export default function pavlov(pi: ExtensionAPI) {
 	}
 
 	pi.on("session_start", async (_event, ctx) => {
+		focus.start(ctx, () => updateStatus(ctx));
 		await reloadConfig(ctx);
 	});
 
@@ -100,7 +106,7 @@ export default function pavlov(pi: ExtensionAPI) {
 			config,
 			startedAt,
 			now,
-			away: { available: false },
+			away: focus.toAwaySignal(now),
 		});
 
 		if (!decision.shouldNotify) {
@@ -120,6 +126,7 @@ export default function pavlov(pi: ExtensionAPI) {
 
 	pi.on("session_shutdown", async (_event, ctx) => {
 		agentStartedAt = undefined;
+		focus.stop();
 		if (canUseUi(ctx)) ctx.ui.setStatus("pavlov", undefined);
 	});
 
@@ -151,7 +158,7 @@ export default function pavlov(pi: ExtensionAPI) {
 				updateStatus(ctx);
 				if (canUseUi(ctx)) {
 					ctx.ui.notify(
-						buildStatus({ config, configSources, configWarnings, lastResult }),
+						buildStatus({ config, configSources, configWarnings, focus, lastResult }),
 						"info",
 					);
 				}

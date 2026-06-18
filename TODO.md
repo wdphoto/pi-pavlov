@@ -9,8 +9,10 @@ Next steps only. Move completed items to `CHANGELOG.md`.
 
 ## Later
 
+- [ ] Research tmux focus-event passthrough and document required config/version behavior.
+- [ ] Validate focus-event behavior in iTerm2, WezTerm, Kitty, Alacritty, Apple Terminal, and screen.
+- [ ] Document terminal compatibility for focus/inactivity tracking, with tmux as a planned focus area.
 - [ ] Add inactivity/away heuristic if Pi exposes a safe signal.
-- [ ] Add out-of-focus/inactive delay support, e.g. alert only after 30s away.
 - [ ] Add user-configurable task listeners for long-running commands/tools such as tests, builds, installs, and typechecks.
 - [ ] Add optional escalation reminders, e.g. a second reminder if the user remains away.
 - [ ] Support user-supplied MIDI where the local backend can play it.

@@ -12,13 +12,15 @@ Default behavior should be conservative: prefer long-and-inactive/out-of-focus a
 
 - Pi extension written in TypeScript.
 - Primary signal: `agent_start` records start time; `agent_end` decides whether to notify/chime.
+- Default mode: `long-and-inactive` when terminal focus tracking is available.
 - Default threshold: about 60 seconds.
 - User command:
   - `/pavlov test` — try the cue immediately.
-  - `/pavlov status` — show enabled state, mode, threshold, and last result.
+  - `/pavlov status` — show enabled state, mode, threshold, focus state, and last result.
   - `/pavlov on` / `/pavlov off` — session-level toggle.
 - Trigger modes to support over time: `off`, `long-only`, `inactive-only`, `long-or-inactive`, `long-and-inactive`.
 - Inactivity/out-of-focus alerts should support a delay, e.g. only count the user as away after 30 seconds out of focus.
+- Focus tracking uses terminal mode 1004 focus events in TUI mode, with Ghostty as the MVP supported terminal. Keep support best-effort and cleanly disable it on `session_shutdown`.
 - Optional later signal: user-configurable task listeners for long-running tool executions, especially shell commands like tests/builds.
 
 ## Audio / Notification Strategy
