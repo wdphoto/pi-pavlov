@@ -36,8 +36,6 @@ Backend preference in `auto` mode:
 5. Terminal notifications such as OSC 777 or Kitty OSC 99.
 6. Terminal bell (`\x07`) as the final fallback.
 
-Do not ship copyrighted music, recognizable copyrighted riffs, lyrics, tabs, or transcriptions. User-supplied local audio/MIDI files are fine.
-
 ## Config Rules
 
 Likely user config:
